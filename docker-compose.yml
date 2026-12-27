@@ -1,0 +1,56 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: tracepoint-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-tracepoint}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-tracepoint_dev_pw}
+      POSTGRES_DB: ${POSTGRES_DB:-tracepoint}
+    ports:
+      - "5432:5432"
+    volumes:
+      - tracepoint_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-tracepoint} -d ${POSTGRES_DB:-tracepoint}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: tracepoint-redis
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - tracepoint_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: tracepoint-backend
+    env_file:
+      - .env
+    environment:
+      APP_ENV: development
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-tracepoint}:${POSTGRES_PASSWORD:-tracepoint_dev_pw}@postgres:5432/${POSTGRES_DB:-tracepoint}
+      DATABASE_SYNC_URL: postgresql+psycopg://${POSTGRES_USER:-tracepoint}:${POSTGRES_PASSWORD:-tracepoint_dev_pw}@postgres:5432/${POSTGRES_DB:-tracepoint}
+      REDIS_URL: redis://redis:6379/0
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+volumes:
+  tracepoint_pg_data:
+  tracepoint_redis_data:

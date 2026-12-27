@@ -1,0 +1,6 @@
+{
+  "name": "TRACEPOINT",
+  "description": "Defensive cybersecurity investigation platform correlating synthetic enterprise security events into explainable, evidence-backed incidents. Prototype by HackCartel.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
